@@ -1,0 +1,38 @@
+name: nir3main
+x-common: &base
+  image: nir3:full
+  environment: {BENCH_PASSWORD: "${BENCH_PASSWORD:?Set BENCH_PASSWORD}"}
+  working_dir: /bench
+  volumes: ["./:/bench"]
+  mem_limit: 1g
+services:
+  api:
+    <<: *base
+    cpuset: "0-1"
+    command: uvicorn app:app --host 0.0.0.0 --no-access-log
+  load:
+    <<: *base
+    cpuset: "4-5"
+    command: sleep infinity
+  pg:
+    image: postgres:17
+    cpuset: "2-3"
+    mem_limit: 1536m
+    environment: {POSTGRES_USER: nir, POSTGRES_PASSWORD: "${BENCH_PASSWORD:?Set BENCH_PASSWORD}"}
+  my:
+    image: mysql:8.4
+    cpuset: "2-3"
+    mem_limit: 1536m
+    environment: {MYSQL_DATABASE: nir, MYSQL_USER: nir, MYSQL_PASSWORD: "${BENCH_PASSWORD:?Set BENCH_PASSWORD}", MYSQL_RANDOM_ROOT_PASSWORD: "yes"}
+  prom:
+    image: prom/prometheus:v3.5.0
+    volumes: ["./prom.yml:/etc/prometheus/prometheus.yml:ro"]
+  grafana:
+    image: grafana/grafana:12.1.0
+    volumes: ["./ds.yml:/etc/grafana/provisioning/datasources/ds.yml:ro"]
+  cadvisor:
+    image: gcr.io/cadvisor/cadvisor:v0.52.1
+    volumes: ["/sys:/sys:ro","/sys/fs/cgroup:/sys/fs/cgroup:ro"]
+networks:
+  default:
+    internal: true
