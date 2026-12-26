@@ -1,15 +1,15 @@
-name: nir3main
+name: driverbench
 x-common: &base
-  image: nir3:full
+  image: driverbench:local
   environment: {BENCH_PASSWORD: "${BENCH_PASSWORD:?Set BENCH_PASSWORD}"}
   working_dir: /bench
-  volumes: ["./:/bench"]
+  volumes: ["./:/bench:ro", "./out:/bench/out"]
   mem_limit: 1g
 services:
   api:
     <<: *base
     cpuset: "0-1"
-    command: uvicorn app:app --host 0.0.0.0 --no-access-log
+    command: uvicorn api.main:app --host 0.0.0.0 --no-access-log
   load:
     <<: *base
     cpuset: "4-5"
@@ -26,10 +26,10 @@ services:
     environment: {MYSQL_DATABASE: nir, MYSQL_USER: nir, MYSQL_PASSWORD: "${BENCH_PASSWORD:?Set BENCH_PASSWORD}", MYSQL_RANDOM_ROOT_PASSWORD: "yes"}
   prom:
     image: prom/prometheus:v3.5.0
-    volumes: ["./prom.yml:/etc/prometheus/prometheus.yml:ro"]
+    volumes: ["./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro"]
   grafana:
     image: grafana/grafana:12.1.0
-    volumes: ["./ds.yml:/etc/grafana/provisioning/datasources/ds.yml:ro"]
+    volumes: ["./monitoring/grafana.yml:/etc/grafana/provisioning/datasources/ds.yml:ro"]
   cadvisor:
     image: gcr.io/cadvisor/cadvisor:v0.52.1
     volumes: ["/sys:/sys:ro","/sys/fs/cgroup:/sys/fs/cgroup:ro"]
