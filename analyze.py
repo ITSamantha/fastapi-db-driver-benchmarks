@@ -47,7 +47,7 @@ if __name__=='__main__':
     data=[]
     for f in sorted(Path('out').glob('*.json')):
         cache=f.with_suffix('.summary')
-        if not cache.exists() or cache.stat().st_mtime<f.stat().st_mtime:cache.write_text(json.dumps(list(summary(f))))
+        if not cache.exists() or cache.stat().st_mtime<max(f.stat().st_mtime,f.with_suffix('.csv.gz').stat().st_mtime,Path(__file__).stat().st_mtime):cache.write_text(json.dumps(list(summary(f))))
         data.extend(json.loads(cache.read_text()))
     short=[x for x in data if x['duration']==10]
     write('runs',short)
