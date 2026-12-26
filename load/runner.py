@@ -16,9 +16,9 @@ host = "http://api:8000"
 clock = time.monotonic
 
 
-def run(db, mode, n, profile, size, rep, dur):
+def run(db, mode, n, profile, size, rep, dur, directory=Path("out")):
     name = f"{db}-{mode}-{n}-{profile}-{size}-{rep}-{dur}"
-    directory = Path("out")
+    directory.mkdir(exist_ok=True, parents=True)
     metadata = directory / (name + ".json")
     if metadata.exists():
         return

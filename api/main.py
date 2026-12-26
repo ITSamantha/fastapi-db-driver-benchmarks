@@ -58,20 +58,33 @@ def field(file, key):
     return int(dict(line.split() for line in (CGROUP / file).read_text().splitlines())[key])
 
 
+def occupancy():
+    db = app.state.db
+    if db is None:
+        return 0
+    if db.mode != "a" or db.engine == "sq":
+        return db.size - db.pool.qsize()
+    if db.engine == "pg":
+        return db.pool.get_size() - db.pool.get_idle_size()
+    return db.pool.size - db.pool.freesize
+
+
+busy.set_function(occupancy)
+
+
 @app.get("/stat")
 async def stat():
     cpu = field("cpu.stat", "usage_usec")
     working = int((CGROUP / "memory.current").read_text()) - field(
         "memory.stat", "inactive_file"
     )
-    return [cpu, working, busy.collect()[0].samples[0].value]
+    return [cpu, working, occupancy()]
 
 
 def sync(db, op, key):
     start = time.perf_counter_ns()
     conn = db.pool.get(timeout=10)
     wait = (time.perf_counter_ns() - start) // 1000
-    busy.inc()
     try:
         with closing(conn.cursor()) as cursor:
             cursor.execute(db.queries[op], (key,))
@@ -81,7 +94,6 @@ def sync(db, op, key):
             return [row[0] if row else None, wait]
     finally:
         db.pool.put(conn)
-        busy.dec()
 
 
 @app.get("/s/{op}/{key}")
@@ -101,9 +113,7 @@ async def asynchronous(op: Operation, key: int):
     start = time.perf_counter_ns()
     conn = await db.acquire()
     wait = (time.perf_counter_ns() - start) // 1000
-    busy.inc()
     try:
         return [await db.execute(conn, op, key), wait]
     finally:
         await db.release(conn)
-        busy.dec()

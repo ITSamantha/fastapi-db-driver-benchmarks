@@ -35,7 +35,7 @@ def verify():
         assert abs(float(r["rps"]) * 10 - (count - int(r["errors"]))) < 1e-6
         assert 0 <= float(r["p50"]) <= float(r["p95"]) <= float(r["p99"])
         assert 0 <= float(r["w50"]) <= float(r["w95"])
-        assert 0 <= float(r["busy"]) <= 100
+        assert 0 < float(r["span"])
     assert len(read("medians")) == 112
     tests = read("tests")
     assert len(tests) == 6

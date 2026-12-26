@@ -91,7 +91,6 @@ def summary(f):
             ram=st.mean(ram),
             peak=max(ram),
             loadcpu=100 * (ts[-1][3] - ts[0][3]) / elapsed,
-            busy=100 * st.mean(a[4] for a in ts) / s if len(ts[0]) > 4 else None,
             span=elapsed,
         )
 
@@ -145,7 +144,7 @@ if __name__ == "__main__":
                 reps=len(rows),
                 **{
                     k: med(x[k] for x in rows)
-                    for k in "rps p50 p95 p99 w50 w95 cpu cost ram peak loadcpu busy err".split()
+                    for k in "rps p50 p95 p99 w50 w95 cpu cost ram peak loadcpu err".split()
                 },
                 lo=min(x["rps"] for x in rows),
                 hi=max(x["rps"] for x in rows),
